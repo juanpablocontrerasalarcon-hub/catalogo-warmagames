@@ -195,6 +195,13 @@ header{background:#fff;border-bottom:1px solid var(--ln);position:sticky;top:0;z
 .bdg.nue{background:linear-gradient(135deg,var(--nue1),var(--nue2));color:#fff;box-shadow:0 2px 7px rgba(0,163,68,.3)}
 .bdg.tag{background:var(--yel);color:#4A3300;box-shadow:0 2px 7px rgba(255,198,30,.42)}
 .bdg.ago{background:#7B84A6;color:#fff}
+/* listón "Novedad": en la esquina de la foto, chico, no tapa el producto */
+.ribbon-nov{position:absolute;top:10px;left:-5px;z-index:3;
+  background:linear-gradient(135deg,var(--nue1),var(--nue2));color:#fff;
+  font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  padding:4px 11px 4px 9px;border-radius:0 5px 5px 0;box-shadow:0 2px 7px rgba(0,163,68,.35)}
+.ribbon-nov::after{content:'';position:absolute;left:0;top:100%;
+  border-style:solid;border-width:4px 5px 0 0;border-color:#0a6b2c transparent transparent transparent}
 .heart{position:absolute;top:9px;right:9px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;
   background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(20,30,80,.16);display:grid;place-items:center;
   color:#C3CBE6;transition:color .15s,transform .15s}
@@ -585,6 +592,29 @@ const ordenDe = p => {
   return (String(p.orden??'').trim()!=='' && !isNaN(n)) ? n : 99999;
 };
 
+/* ---------- ribbon "Novedad" (automático, por fecha de ingreso) ---------- */
+// Entiende la fecha tal como suele salir del Sheet: AAAA-MM-DD, DD/MM/AAAA
+// o cualquier formato que Date() sepa leer. Si no hay fecha o no se puede
+// leer, simplemente no se muestra el ribbon (no rompe nada).
+function fechaDe(p){
+  const v = String(p.fecha_ingreso||'').trim();
+  if(!v) return null;
+  let m;
+  if((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1], +m[2]-1, +m[3]);
+  if((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return new Date(+m[3], +m[2]-1, +m[1]);
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+// Cuántos días se muestra el ribbon "Novedad" tras agregar el producto.
+// Se puede ajustar en config.js (NOVEDAD_DIAS); por defecto, 3 días.
+const DIAS_NOVEDAD = () => { const n = Number(CFG().NOVEDAD_DIAS); return (!isNaN(n) && n > 0) ? n : 3; };
+const esNovedad = p => {
+  const f = fechaDe(p);
+  if(!f) return false;
+  const dias = (Date.now() - f.getTime()) / 86400000;
+  return dias >= -1 && dias <= DIAS_NOVEDAD();
+};
+
 /* ---------- redes sociales ---------- */
 const ICO = {
   instagram:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.9.07 1.2.05 1.8.25 2.2.42.6.22 1 .48 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c0 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2 0-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c0-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.7.07-1.1.05-1.7.24-2.1.4-.5.2-.9.44-1.3.84-.4.4-.64.8-.84 1.3-.16.4-.35 1-.4 2.1C2.6 8.5 2.6 8.9 2.6 12s0 3.5.06 4.7c.05 1.1.24 1.7.4 2.1.2.5.44.9.84 1.3.4.4.8.64 1.3.84.4.16 1 .35 2.1.4 1.2.06 1.6.06 4.7.06s3.5 0 4.7-.06c1.1-.05 1.7-.24 2.1-.4.5-.2.9-.44 1.3-.84.4-.4.64-.8.84-1.3.16-.4.35-1 .4-2.1.06-1.2.06-1.6.06-4.7s0-3.5-.06-4.7c-.05-1.1-.24-1.7-.4-2.1-.2-.5-.44-.9-.84-1.3-.4-.4-.8-.64-1.3-.84-.4-.16-1-.35-2.1-.4C15.5 4 15.1 4 12 4zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8zm0 8.1a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zm6.2-8.3a1.15 1.15 0 1 1-2.3 0 1.15 1.15 0 0 1 2.3 0z"/></svg>',
@@ -831,7 +861,14 @@ function vistaDiag(){
 
 function visibles(){
   const l = PRODUCTOS().filter(p => (p.mostrar||'Si').toLowerCase() !== 'no');
-  return l.map((p,i)=>({p,i})).sort((a,b)=> ordenDe(a.p)-ordenDe(b.p) || a.i-b.i).map(x=>x.p);
+  // Orden: 1) el campo "orden" manual, si alguien lo usó; 2) fecha de ingreso,
+  // el más nuevo primero; 3) si no hay fecha, el agregado más reciente (más
+  // abajo en el Sheet) primero, para que un producto nuevo siempre salga arriba.
+  return l.map((p,i)=>({p,i})).sort((a,b)=>
+    ordenDe(a.p)-ordenDe(b.p)
+    || ((fechaDe(b.p)?.getTime()||0) - (fechaDe(a.p)?.getTime()||0))
+    || (b.i - a.i)
+  ).map(x=>x.p);
 }
 function filtrados(){
   const q = ($('#q').value||'').trim().toLowerCase();
@@ -855,7 +892,8 @@ function tarjeta(p){
       aria-label="Guardar en mi lista" title="Guardar en mi lista">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="${fav?'currentColor':'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.6A5.5 5.5 0 0 0 12 7a5.5 5.5 0 0 0-8.8 1.6c-1 2.4.2 5 4 8.3l4.8 4.2 4.8-4.2c3.8-3.3 5-5.9 4-8.3z"/></svg>
     </button>
-    <div class="im" onclick="go('detail','${esc(p.id)}')">${imgTag(p.imagen, p.nombre)}</div>
+    <div class="im" onclick="go('detail','${esc(p.id)}')">${imgTag(p.imagen, p.nombre)}
+      ${esNovedad(p)?'<span class="ribbon-nov">Novedad</span>':''}</div>
     ${bdgs.length?`<div class="badges">${bdgs.join('')}</div>`:''}
     <div class="pb">
       ${p.marca?`<span class="mk">${esc(p.marca)}</span>`:'<span class="mk">&nbsp;</span>'}
@@ -1011,7 +1049,7 @@ function vistaDetalle(){
   <button class="back" onclick="go('list')">← Volver al catálogo</button>
   <div class="detail">
     <div class="gal">
-      <div class="main">${imgTag(principal, p.nombre)}</div>
+      <div class="main">${imgTag(principal, p.nombre)}${esNovedad(p)?'<span class="ribbon-nov">Novedad</span>':''}</div>
       ${fotos.length>1 ? `<div class="thumbs">${fotos.map((f,i)=>
         `<button class="${i===GAL?'on':''}" onclick="GAL=${i};render()">${imgTag(f, p.nombre+' foto '+(i+1))}</button>`).join('')}</div>` : ''}
     </div>

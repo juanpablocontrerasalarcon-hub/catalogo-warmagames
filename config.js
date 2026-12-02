@@ -23,6 +23,12 @@ window.CONFIG = {
   // Símbolo de moneda que se muestra antes de cada precio.
   MONEDA: "Bs",
 
+  // Cuántos días se muestra el listón "Novedad" sobre la foto de un
+  // producto recién agregado (se calcula con la columna "Fecha Ingreso"
+  // del Sheet). Si esa columna está vacía para un producto, simplemente
+  // no le sale el listón.
+  NOVEDAD_DIAS: 3,
+
   // ---------------------------------------------------------------
   // REDES SOCIALES (solo el usuario, sin @ y sin el link completo)
   // ---------------------------------------------------------------
